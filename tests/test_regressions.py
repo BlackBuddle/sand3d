@@ -666,6 +666,22 @@ class FoundByIssues(unittest.TestCase):
         self.assertGreater(edges(basin, "floor"), 0)
         self.assertAlmostEqual(basin.face("floor.top").origin.z, 200.0, places=4)
 
+    def test_join_fallback_keeps_box_edge_names(self):
+        """The fallback on the basin keeps the sharp edges of two other solids named."""
+        s3d.empty_scene()
+        outline = [(0, 0), (1265, 0), (1300, 18), (1300, 36), (1265, 54),
+                   (1265, 274), (1300, 292), (1282, 310), (0, 310)]
+        basin = s3d.shell(s3d.revolve("basin", s3d.poly(outline)), 125, open="+Z")
+        floor = s3d.cylinder("floor", 2350, 90)
+        left = s3d.at(s3d.box("left", 10, 10, 10), x=2000)
+        right = s3d.at(s3d.box("right", 10, 10, 10), x=2010)
+        s3d.join(basin, floor, left, right)
+        self.assertTrue(manifold(basin))
+        self.assertEqual(edges(basin, "left.top"), 3)
+        self.assertEqual(edges(basin, "right.top"), 3)
+        s3d.chamfer(basin, 0.25, edges="right.top")
+        self.assertTrue(manifold(basin))
+
     def test_join_with_coplanar_bottom_is_deterministic(self):
         """The manifold fallback for coplanar joins gives the same mesh in two fresh processes."""
         root = Path(s3d.__file__).resolve().parents[2]
